@@ -6,9 +6,10 @@ export default function About() {
 
       <p style={{ marginBottom: '1.5rem', color: '#2e3a4e', lineHeight: 1.6 }}>
         This is a lightweight job tracking application built with HTML, CSS, JavaScript,
-        <strong> React</strong> and <strong>Vite</strong>. It uses <strong>localStorage</strong> to
-        save your job applications — no backend required. Navigate between pages and manage your
-        job search easily.
+        <strong> React</strong> and <strong>Vite</strong>. It uses a small backend
+        <strong> REST API</strong> (Node.js + Express) to save your job applications — the
+        frontend sends requests to <code>/api/jobs</code> and the backend persists the data.
+        Navigate between pages and manage your job search easily.
       </p>
 
       <div style={{ background: '#f2f6ff', borderRadius: '1.5rem', padding: '1.5rem' }}>
@@ -17,7 +18,7 @@ export default function About() {
           <li>Dashboard with status counts</li>
           <li>Add, edit, delete job applications</li>
           <li>Status tracking (Applied, Interview, Offer, Rejected)</li>
-          <li>Data persists in your browser</li>
+          <li>Data persists in the backend</li>
           <li>Fully responsive UI (Flexbox + CSS Grid)</li>
           <li>Reusable React components (Navbar, Footer, StatCard, JobCard)</li>
         </ul>

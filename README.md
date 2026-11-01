@@ -2,7 +2,7 @@
 
 Front-end project built with **React + Vite** (HTML5, CSS3, JavaScript).
 4 responsive pages: Dashboard, All Jobs, Add/Edit Job, About.
-Data is saved in the browser with localStorage (no backend).
+Data is saved in the backend (`data/jobs.json` via the REST API at `/api/jobs`).
 
 ## Run locally
 ```

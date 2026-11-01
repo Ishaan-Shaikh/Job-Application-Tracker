@@ -1,33 +1,28 @@
 /* ============================================================
-   Storage + helper functions (plain JavaScript, no React here)
+   Data layer: loads/saves jobs through the Job Tracker REST API.
+   All requests go to "/api/jobs", which Vite proxies to the
+   Express backend during development (see vite.config.js).
    ============================================================ */
 
-const SEED_JOBS = [
-  { id: '1', title: 'Frontend Developer', company: 'Acme Corp', status: 'applied', location: 'Remote', date: '2025-03-10', notes: 'React required.' },
-  { id: '2', title: 'Backend Engineer', company: 'DataFlow', status: 'interview', location: 'Bangalore', date: '2025-03-12', notes: 'Node.js & Postgres.' },
-  { id: '3', title: 'UI Designer', company: 'Pixely', status: 'offer', location: 'Remote', date: '2025-03-01', notes: 'Figma portfolio.' },
-  { id: '4', title: 'DevOps Intern', company: 'CloudNine', status: 'rejected', location: 'Hybrid', date: '2025-02-20', notes: 'No visa.' },
-];
+import { fetchJobs, createJob, updateJob, deleteJob } from './api.js';
 
-export function loadJobs() {
-  const stored = localStorage.getItem('jobtracker_jobs');
-  if (stored) {
-    try {
-      return JSON.parse(stored);
-    } catch (e) {
-      console.warn('Invalid stored jobs, using seed data');
-    }
-  }
-  localStorage.setItem('jobtracker_jobs', JSON.stringify(SEED_JOBS));
-  return [...SEED_JOBS];
+// Loads the job list from the backend (GET /api/jobs, optional ?status=)
+export async function loadJobs(status) {
+  return fetchJobs(status);
 }
 
-export function saveJobs(jobs) {
-  localStorage.setItem('jobtracker_jobs', JSON.stringify(jobs));
+// Sends a job to the backend:
+//   - POST /api/jobs            -> new job (no id)
+//   - PUT   /api/jobs/:id       -> update   (job has an id)
+export async function saveJobs(job) {
+  const { id, ...data } = job;
+  if (id) return updateJob(id, data);
+  return createJob(data);
 }
 
-export function generateId() {
-  return Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
+// Deletes a job through the backend (DELETE /api/jobs/:id)
+export async function removeJob(id) {
+  return deleteJob(id);
 }
 
 export function getStatusClass(status) {

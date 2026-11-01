@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { loadJobs, saveJobs, generateId } from '../storage.js';
+import { loadJobs, saveJobs } from '../storage.js';
 
 const emptyForm = { title: '', company: '', status: 'applied', location: '', date: '', notes: '' };
 
@@ -8,17 +8,37 @@ const emptyForm = { title: '', company: '', status: 'applied', location: '', dat
 export default function AddJob() {
   const { id } = useParams();                 // only exists on /edit/:id
   const navigate = useNavigate();
-  const editingJob = id ? loadJobs().find(j => j.id === id) : null;
+
+  const [editingJob, setEditingJob] = useState(null);
+  const [form, setForm] = useState(emptyForm);
+
+  // Load the job being edited from the backend (GET /api/jobs)
+  useEffect(() => {
+    if (!id) return;
+    loadJobs()
+      .then(jobs => {
+        const job = jobs.find(j => j.id === id) || null;
+        setEditingJob(job);
+        if (job) {
+          setForm({
+            title: job.title,
+            company: job.company,
+            status: job.status,
+            location: job.location || '',
+            date: job.date || '',
+            notes: job.notes || '',
+          });
+        }
+      })
+      .catch(err => alert(err.message));
+  }, [id]);
 
   // "form" holds what is typed in the inputs
-  const [form, setForm] = useState(editingJob || emptyForm);
-
-  // One handler for all inputs: the input's name matches the key in "form"
   function handleChange(e) {
     setForm({ ...form, [e.target.name]: e.target.value });
   }
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
 
     const title = form.title.trim();
@@ -29,13 +49,18 @@ export default function AddJob() {
     }
 
     const cleaned = { ...form, title, company, location: form.location.trim(), notes: form.notes.trim() };
-    const jobs = loadJobs();
 
-    if (editingJob) {
-      saveJobs(jobs.map(j => (j.id === editingJob.id ? { ...j, ...cleaned, date: form.date || j.date } : j)));
-    } else {
-      const today = new Date().toISOString().split('T')[0];
-      saveJobs([...jobs, { ...cleaned, id: generateId(), date: form.date || today }]);
+    try {
+      if (editingJob) {
+        // Update goes to PUT /api/jobs/:id
+        await saveJobs({ ...cleaned, id: editingJob.id, date: form.date || editingJob.date });
+      } else {
+        // Create goes to POST /api/jobs
+        await saveJobs({ ...cleaned, date: form.date || new Date().toISOString().split('T')[0] });
+      }
+    } catch (err) {
+      alert(err.message);
+      return;
     }
 
     navigate('/jobs');

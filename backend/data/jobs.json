@@ -1,0 +1,47 @@
+[
+  {
+    "id": "1",
+    "title": "Frontend Developer",
+    "company": "Acme Corp",
+    "status": "applied",
+    "location": "Remote",
+    "date": "2025-03-10",
+    "notes": "React required."
+  },
+  {
+    "id": "2",
+    "title": "Backend Engineer",
+    "company": "DataFlow",
+    "status": "interview",
+    "location": "Bangalore",
+    "date": "2025-03-12",
+    "notes": "Node.js & Postgres."
+  },
+  {
+    "id": "3",
+    "title": "UI Designer",
+    "company": "Pixely",
+    "status": "offer",
+    "location": "Remote",
+    "date": "2025-03-01",
+    "notes": "Figma portfolio."
+  },
+  {
+    "id": "4",
+    "title": "DevOps Intern",
+    "company": "CloudNine",
+    "status": "rejected",
+    "location": "Hybrid",
+    "date": "2025-02-20",
+    "notes": "No visa."
+  },
+  {
+    "id": "ab23450c-e14e-4e89-8350-7f00243c4929",
+    "title": "Project Manager",
+    "company": "Hugo Corp",
+    "status": "applied",
+    "location": "Hybrid",
+    "date": "2026-10-20",
+    "notes": "pray"
+  }
+]

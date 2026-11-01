@@ -6,4 +6,13 @@ import react from '@vitejs/plugin-react';
 export default defineConfig({
   plugins: [react()],
   base: '/Job-Application-Tracker/',
+  server: {
+    proxy: {
+      // Forward API calls to the Express backend running on :3000
+      '/api': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+      },
+    },
+  },
 });
