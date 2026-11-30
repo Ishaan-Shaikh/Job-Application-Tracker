@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import jobsRouter from './routes/jobs.js';
 import { notFound, errorHandler } from './middleware/errorHandler.js';
+import { usingPostgres } from './store.js';
 
 const app = express();
 
@@ -17,7 +18,7 @@ app.use((req, res, next) => {
 
 // ---------- Routes ----------
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'ok' });
+  res.json({ status: 'ok', storage: usingPostgres ? 'postgres' : 'json' });
 });
 app.use('/api/jobs', jobsRouter);
 
