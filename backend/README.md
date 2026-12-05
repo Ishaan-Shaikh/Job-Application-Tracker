@@ -1,7 +1,8 @@
 # Job Tracker API
 
 REST API for the Job Application Tracker, built with **Node.js + Express**.
-Supports CRUD, request validation, centralized error handling, and is tested with Postman.
+Supports CRUD, JWT authentication, per-user data, an admin role, request
+validation, centralized error handling, and is tested with Postman.
 
 ## Run
 ```
@@ -18,11 +19,38 @@ Postgres instead - see [Database](#database-postgres) below.
 | Method | URL | Description | Success |
 |---|---|---|---|
 | GET | `/api/health` | Check the API is running | 200 |
-| GET | `/api/jobs` | List all jobs (optional `?status=applied`) | 200 |
-| GET | `/api/jobs/:id` | Get one job | 200 |
-| POST | `/api/jobs` | Create a job | 201 |
-| PUT | `/api/jobs/:id` | Replace a job's data | 200 |
-| DELETE | `/api/jobs/:id` | Delete a job | 204 |
+| POST | `/api/auth/register` | Create an account | 201 |
+| POST | `/api/auth/login` | Log in | 200 |
+| GET | `/api/auth/me` | Current account (auth) | 200 |
+| GET | `/api/auth/users` | List accounts (admin) | 200 |
+| PATCH | `/api/auth/users/:id/role` | Change a role (admin) | 200 |
+| DELETE | `/api/auth/users/:id` | Delete an account (admin) | 204 |
+| GET | `/api/jobs` | List jobs, optional `?status=applied` (auth) | 200 |
+| GET | `/api/jobs/:id` | Get one job (auth) | 200 |
+| POST | `/api/jobs` | Create a job (auth) | 201 |
+| PUT | `/api/jobs/:id` | Replace a job's data (auth) | 200 |
+| DELETE | `/api/jobs/:id` | Delete a job (auth) | 204 |
+
+Every `/api/jobs` route needs a token:
+
+```
+Authorization: Bearer <token>
+```
+
+## Authentication & roles
+
+- The **first account registered becomes the admin**; every later signup is a user.
+- Users only see and edit **their own** applications. Admins see everyone's.
+- Passwords are hashed with bcrypt and the hash never leaves the server.
+- Tokens are JWTs, valid for 7 days by default (`JWT_EXPIRES_IN`).
+- The account is re-read on every request, so deleting a user or changing a
+  role takes effect immediately instead of waiting for the token to expire.
+
+| Variable | Required | Description |
+|---|---|---|
+| `JWT_SECRET` | in production | Token signing key. The API refuses to start in production without it. |
+| `JWT_EXPIRES_IN` | no | Token lifetime, default `7d` |
+| `DATABASE_URL` | no | Postgres; unset falls back to `data/*.json` |
 
 ### Job fields
 | Field | Rules |
@@ -41,8 +69,11 @@ Postgres instead - see [Database](#database-postgres) below.
 ```
 | Status | When |
 |---|---|
-| 400 | invalid body, invalid JSON, invalid `?status=` |
-| 404 | job id not found, or unknown route |
+| 400 | invalid body, invalid JSON, invalid `?status=`, weak password |
+| 401 | missing/invalid token, or wrong email/password |
+| 403 | logged in but not an admin |
+| 404 | job/user not found, unknown route, or someone else's job |
+| 409 | email already registered |
 | 500 | unexpected server error |
 
 ## Test with Postman
@@ -50,6 +81,10 @@ Postgres instead - see [Database](#database-postgres) below.
 2. Postman -> **Import** -> `postman/JobTracker.postman_collection.json`.
 3. Right-click the collection -> **Run collection** -> **Run**.
    (Run in order: "Create" saves `{{jobId}}` for the requests after it.)
+
+> The job requests now require a login. Call `POST /api/auth/login` first, then
+> add the returned token under the collection's **Authorization** tab as a
+> **Bearer Token**, or every job request returns 401.
 
 ## Database (Postgres)
 
@@ -77,13 +112,26 @@ if you want to test against a real database.
 ```
 server.js                           starts the server
 src/app.js                          middleware + routes + error handlers
+src/routes/auth.js                  register / login / admin routes
 src/routes/jobs.js                  URL -> controller function
-src/controllers/jobsController.js   CRUD logic
-src/middleware/validateJob.js       request validation
+src/controllers/authController.js   accounts, bcrypt, JWT issuing
+src/controllers/jobsController.js   CRUD logic + ownership checks
+src/middleware/auth.js              requireAuth / requireAdmin
+src/middleware/validateAuth.js      email / password / role validation
+src/middleware/validateJob.js       job request validation
 src/middleware/errorHandler.js      404 + error responses
+src/auth/tokens.js                  sign + verify JWTs
 src/store.js                        picks Postgres or JSON based on DATABASE_URL
-src/stores/pgStore.js               Postgres backend (creates + seeds table)
+src/stores/pgStore.js               Postgres backend (users + jobs tables)
 src/stores/jsonStore.js             JSON-file backend for local development
 src/stores/seed.js                  sample jobs shared by both backends
 postman/                            exported Postman collection
 ```
+
+## Deploy checklist (Render)
+
+1. `JWT_SECRET` = a long random string
+   (`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`)
+2. `DATABASE_URL` = the Postgres **Internal Database URL**
+3. `NODE_ENV` = `production`
+4. Redeploy, then open `/api/health` and confirm `"storage":"postgres"`.

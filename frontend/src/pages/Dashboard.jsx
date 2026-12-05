@@ -3,8 +3,10 @@ import { Link } from 'react-router-dom';
 import StatCard from '../components/StatCard.jsx';
 import JobCard from '../components/JobCard.jsx';
 import { loadJobs } from '../storage.js';
+import { useAuth } from '../auth/AuthContext.jsx';
 
 export default function Dashboard() {
+  const { user } = useAuth();
   const [jobs, setJobs] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -23,7 +25,15 @@ export default function Dashboard() {
   return (
     <div className="card">
       <h1>Dashboard</h1>
-      <div className="subhead">Overview of your job applications</div>
+      <div className="subhead">
+        {user?.name ? `Welcome back, ${user.name}` : 'Overview of your job applications'}
+      </div>
+
+      {user?.role === 'admin' && (
+        <div className="alert alert-info">
+          Admin view — showing applications from every user.
+        </div>
+      )}
 
       {loading ? (
         <div className="empty-message">Loading jobs…</div>

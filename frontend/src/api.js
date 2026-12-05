@@ -2,21 +2,15 @@
    API client: all backend calls go through here.
 
    The backend location comes from VITE_API_URL:
+     development -> leave it unset, Vite proxies "/api" to :3000
+     production  -> your Render web service URL (see .env.example)
 
-     development  -> leave it unset. Relative "/api/..." URLs are
-                     proxied to http://localhost:3000 by Vite
-                     (see vite.config.js).
-     production   -> set it to your Render web service URL, e.g.
-                     VITE_API_URL=https://job-tracker-api.onrender.com
-
-   On GitHub Pages the frontend and the API are different origins,
-   so a relative URL would resolve against ishaan-shaikh.github.io
-   and 404. See .env.example.
+   Every request automatically carries the login token, and a 401
+   tells the app to drop the session and show the login page.
    ============================================================ */
 
-// Empty in development, so the Vite proxy keeps working unchanged.
-// Trailing slashes are stripped so "https://api.example.com/" is safe.
 const BASE_URL = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+const TOKEN_KEY = 'jobtracker.token';
 
 if (import.meta.env.PROD && !BASE_URL) {
   console.warn(
@@ -25,44 +19,114 @@ if (import.meta.env.PROD && !BASE_URL) {
   );
 }
 
-async function handleResponse(res) {
-  if (!res.ok) {
-    const body = await res.json().catch(() => ({}));
-    throw new Error(body.error || `Request failed with status ${res.status}`);
+export function getToken() {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
   }
+}
+
+export function setToken(token) {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    /* storage can be blocked by the browser; the app still works, just not across reloads */
+  }
+}
+
+async function request(path, { method = 'GET', body, auth = true } = {}) {
+  const headers = {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+
+  if (auth) {
+    const token = getToken();
+    if (token) headers.Authorization = `Bearer ${token}`;
+  }
+
+  let res;
+  try {
+    res = await fetch(`${BASE_URL}${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch {
+    // Render's free tier sleeps; the first request can time out.
+    throw new Error('Cannot reach the server. It may be waking up - please try again.');
+  }
+
+  if (res.status === 401 && auth) {
+    setToken(null);
+    window.dispatchEvent(new Event('jobtracker:unauthorized'));
+  }
+
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    const error = new Error(data.error || `Request failed with status ${res.status}`);
+    error.status = res.status;
+    error.details = data.details;
+    throw error;
+  }
+
   if (res.status === 204) return null; // DELETE returns nothing
   return res.json();
 }
 
+/* ---------------- jobs ---------------- */
+
 // GET /api/jobs  (optional ?status=applied)
-export async function fetchJobs(status) {
+export function fetchJobs(status) {
   const query = status ? `?status=${encodeURIComponent(status)}` : '';
-  const res = await fetch(`${BASE_URL}/api/jobs${query}`);
-  return handleResponse(res);
+  return request(`/api/jobs${query}`);
 }
 
 // POST /api/jobs
-export async function createJob(job) {
-  const res = await fetch(`${BASE_URL}/api/jobs`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(job),
-  });
-  return handleResponse(res);
+export function createJob(job) {
+  return request('/api/jobs', { method: 'POST', body: job });
 }
 
 // PUT /api/jobs/:id
-export async function updateJob(id, job) {
-  const res = await fetch(`${BASE_URL}/api/jobs/${id}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(job),
-  });
-  return handleResponse(res);
+export function updateJob(id, job) {
+  return request(`/api/jobs/${id}`, { method: 'PUT', body: job });
 }
 
 // DELETE /api/jobs/:id
-export async function deleteJob(id) {
-  const res = await fetch(`${BASE_URL}/api/jobs/${id}`, { method: 'DELETE' });
-  return handleResponse(res);
+export function deleteJob(id) {
+  return request(`/api/jobs/${id}`, { method: 'DELETE' });
+}
+
+/* ---------------- authentication ---------------- */
+
+// POST /api/auth/register  -> { token, user }
+export function registerUser(details) {
+  return request('/api/auth/register', { method: 'POST', body: details, auth: false });
+}
+
+// POST /api/auth/login  -> { token, user }
+export function loginUser(credentials) {
+  return request('/api/auth/login', { method: 'POST', body: credentials, auth: false });
+}
+
+// GET /api/auth/me  -> { user }
+export function fetchMe() {
+  return request('/api/auth/me');
+}
+
+/* ---------------- admin ---------------- */
+
+// GET /api/auth/users
+export function fetchUsers() {
+  return request('/api/auth/users');
+}
+
+// PATCH /api/auth/users/:id/role
+export function setUserRole(id, role) {
+  return request(`/api/auth/users/${id}/role`, { method: 'PATCH', body: { role } });
+}
+
+// DELETE /api/auth/users/:id
+export function deleteUser(id) {
+  return request(`/api/auth/users/${id}`, { method: 'DELETE' });
 }

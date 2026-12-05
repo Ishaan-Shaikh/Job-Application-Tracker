@@ -6,7 +6,8 @@
     "status": "applied",
     "location": "Remote",
     "date": "2025-03-10",
-    "notes": "React required."
+    "notes": "React required.",
+    "userId": "ce84964a-cf2a-4093-b8a9-4ff86c2dc44b"
   },
   {
     "id": "2",
@@ -15,7 +16,8 @@
     "status": "interview",
     "location": "Bangalore",
     "date": "2025-03-12",
-    "notes": "Node.js & Postgres."
+    "notes": "Node.js & Postgres.",
+    "userId": "ce84964a-cf2a-4093-b8a9-4ff86c2dc44b"
   },
   {
     "id": "3",
@@ -24,7 +26,8 @@
     "status": "offer",
     "location": "Remote",
     "date": "2025-03-01",
-    "notes": "Figma portfolio."
+    "notes": "Figma portfolio.",
+    "userId": "ce84964a-cf2a-4093-b8a9-4ff86c2dc44b"
   },
   {
     "id": "4",
@@ -33,6 +36,7 @@
     "status": "rejected",
     "location": "Hybrid",
     "date": "2025-02-20",
-    "notes": "No visa."
+    "notes": "No visa.",
+    "userId": "ce84964a-cf2a-4093-b8a9-4ff86c2dc44b"
   }
 ]
